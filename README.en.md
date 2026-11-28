@@ -34,7 +34,9 @@ A lightweight, voice-reactive character with eight speaking expressions, sleep a
 
 NumPad 1–9: frustration, crying, surprise, anger, normal, contempt, panic, delight, break.
 
-Current release is user-approved, not a universally tested 1.0 release. The face-tracking experiment is archived separately. The sticker artwork was credited to `@kotletovvemoji` in the previous documentation; redistribution permission has not been verified. Keep the repository private until rights are cleared. No license has been assigned.
+Version 0.9.0 is the current pre-1.0 release. Compatibility across different OBS setups still needs further testing. The face-tracking experiment is archived separately.
+
+Black Kitty OBS is a project by Aracei, based on a sticker pack he assembled and adapted for his Telegram channel [@cat_headphone](https://t.me/cat_headphone). The original black cat artist is unknown. Redistribution rights for the underlying artwork have not been verified. No license has been assigned. See [NOTICE](NOTICE.md).
 
 ## Contact
 
