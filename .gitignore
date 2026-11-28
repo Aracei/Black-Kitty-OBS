@@ -1,0 +1,13 @@
+# Local user configuration / diagnostics
+*.log
+.env
+.env.*
+*.local.json
+config.local.*
+__pycache__/
+.venv/
+*.exe
+*.task
+*.backup-*
+.DS_Store
+Thumbs.db
