@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/normal.png" width="145" alt="Black Kitty">
+<img src="docs/media/screaming-cat.png" width="210" alt="Black Kitty">
 
 # Black Kitty OBS
 
@@ -15,6 +15,16 @@
 ![Эмоции Black Kitty](docs/media/emotions.jpg)
 
 Black Kitty реагирует на голос из OBS WebSocket, моргает, переводит взгляд, дышит, двигает ушами и меняет характер движений. Выражения можно переключать горячими клавишами. Камера, Python, отдельные EXE и подписки не нужны.
+
+## Black Kitty в работе
+
+| Восторг | Паника во время речи |
+| :---: | :---: |
+| ![Восторг](docs/media/live-delight.png) | ![Паника во время речи](docs/media/live-panic.png) |
+
+**Панель настроений**
+
+![Панель настроений](docs/media/live-controls.png)
 
 ## Возможности
 

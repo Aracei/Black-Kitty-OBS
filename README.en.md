@@ -1,5 +1,5 @@
 <div align="center">
-<img src="docs/media/normal.png" width="145" alt="Black Kitty">
+<img src="docs/media/screaming-cat.png" width="210" alt="Black Kitty">
 
 # Black Kitty OBS
 
@@ -13,6 +13,16 @@
 ![Emotion gallery](docs/media/emotions.jpg)
 
 A lightweight, voice-reactive character with eight speaking expressions, sleep and break modes, independent gaze and eyelids, procedural motion, deformable geometry and configurable speech articulation. It uses OBS WebSocket for microphone levels and an OBS Lua script for global hotkeys. No separate tracker, executable, Python installation or subscription is needed for the current version. The UI is currently Russian.
+
+## Black Kitty in action
+
+| Delight | Panic while speaking |
+| :---: | :---: |
+| ![Delight](docs/media/live-delight.png) | ![Panic while speaking](docs/media/live-panic.png) |
+
+**Mood controls**
+
+![Mood controls](docs/media/live-controls.png)
 
 ## Setup
 
