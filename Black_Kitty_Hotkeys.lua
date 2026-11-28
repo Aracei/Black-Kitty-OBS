@@ -1,4 +1,4 @@
--- Black Kitty OBS v0.4.1: native OBS frontend hotkeys.
+-- Black Kitty OBS v0.6.1: native OBS frontend hotkeys.
 -- No network, filesystem writes, external dependencies or microphone access.
 local obs = obslua
 local control = 'Black Kitty Control v1'
@@ -6,7 +6,7 @@ local moods = {
   {'normal', 'Обычное', 5}, {'delight', 'Восторг', 8},
   {'panic', 'Лёгкая паника', 7}, {'angry', 'Злость', 4},
   {'crying', 'Плач', 2}, {'contempt', 'Презрение', 6},
-  {'frustration', 'Фрустрация', 1}, {'break', 'Перерыв', 9}
+  {'frustration', 'Фрустрация', 1}, {'break', 'Перерыв', 9}, {'surprise', 'Удивление', 3}
 }
 local ids = {}
 local callbacks = {}
@@ -32,7 +32,7 @@ local function emit(mood)
   obs.obs_source_release(source)
 end
 function script_description()
-  return 'Black Kitty 0.4.1 — глобальные горячие клавиши эмоций. Сначала создайте служебный канал в HTML. Настройки → Горячие клавиши → Black Kitty. Num Lock включён.'
+  return 'Black Kitty 0.6.1 — глобальные горячие клавиши эмоций. Сначала создайте служебный канал в HTML. Настройки → Горячие клавиши → Black Kitty. Num Lock включён.'
 end
 function script_load(settings)
   for _, entry in ipairs(moods) do
