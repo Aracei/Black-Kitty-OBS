@@ -8,7 +8,7 @@
 
 `v0.9.0` · Windows / OBS Studio · HTML + Lua · локальная работа
 
-[Скачать 0.9.0](docs/download/Black_Kitty_OBS_0.9.0.zip) · [Инструкция](Black_Kitty_README.txt) · [История версий](CHANGELOG.md) · [English](README.en.md)
+[Скачать 0.9.0](docs/download/Black_Kitty_OBS_0.9.0.zip) · [Инструкция](Black_Kitty_README.txt) · [История версий](CHANGELOG.md) · [English](README.en.md) · [Telegram](https://t.me/cat_headphone)
 
 </div>
 
@@ -71,3 +71,7 @@ Black Kitty реагирует на голос из OBS WebSocket, моргае�
 0.9.0 — утверждённая пользователем рабочая версия, до полноценного 1.0. Проверки Chromium с имитацией OBS пройдены в предыдущей разработке; универсальная совместимость и чистая установка на других ПК не подтверждены.
 
 Исходные изображения указаны в предыдущей инструкции как `@kotletovvemoji` (Telegram). Разрешение правообладателя и условия распространения не подтверждены. До проверки прав репозиторий предназначен для приватного использования, публичная публикация сайта и файлов не рекомендуется. Лицензия на код и изображения не назначена. См. [NOTICE](NOTICE.md).
+
+## Контакты
+
+Telegram проекта: [@cat_headphone](https://t.me/cat_headphone).

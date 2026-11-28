@@ -7,7 +7,7 @@
 
 `v0.9.0` · Windows / OBS Studio · HTML + Lua · local
 
-[Download](docs/download/Black_Kitty_OBS_0.9.0.zip) · [Russian README](README.md)
+[Download](docs/download/Black_Kitty_OBS_0.9.0.zip) · [Russian README](README.md) · [Telegram](https://t.me/cat_headphone)
 </div>
 
 ![Emotion gallery](docs/media/emotions.jpg)
@@ -25,3 +25,7 @@ A lightweight, voice-reactive character with eight speaking expressions, sleep a
 NumPad 1–9: frustration, crying, surprise, anger, normal, contempt, panic, delight, break.
 
 Current release is user-approved, not a universally tested 1.0 release. The face-tracking experiment is archived separately. The sticker artwork was credited to `@kotletovvemoji` in the previous documentation; redistribution permission has not been verified. Keep the repository private until rights are cleared. No license has been assigned.
+
+## Contact
+
+Project Telegram: [@cat_headphone](https://t.me/cat_headphone).
