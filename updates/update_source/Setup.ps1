@@ -2,7 +2,12 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $root = Split-Path -Parent $PSScriptRoot
+# If extracted beside the existing installation, update it directly.
+$existing = Join-Path (Split-Path -Parent $root) 'Black_Kitty_OBS_0.7.1'
+if ((Split-Path -Leaf $root) -ne 'Black_Kitty_OBS_0.7.1' -and (Test-Path -LiteralPath (Join-Path $existing 'Black_Kitty_Tracker.exe') -PathType Leaf)) { $root = $existing }
 $destination = Join-Path $root 'Black_Kitty_Tracker.exe'
+if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) { throw 'Existing tracker not found. Extract this update into Black_Kitty_OBS_0.7.1 (the folder containing the EXE) and run again.' }
+Write-Host "Updating: $destination"
 if (-not [Environment]::Is64BitOperatingSystem -or [Environment]::GetEnvironmentVariable('PROCESSOR_ARCHITECTURE') -eq 'ARM64') { throw 'Windows x64 (Intel/AMD) is required.' }
 if (Get-Process Black_Kitty_Tracker -ErrorAction SilentlyContinue) { throw 'Close OBS and all Black Kitty tracker processes before updating.' }
 $work = Join-Path ([IO.Path]::GetTempPath()) ('BlackKittyBuild-' + [Guid]::NewGuid().ToString('N'))
@@ -50,7 +55,7 @@ try {
         [IO.File]::Replace($pending,$destination,$backup)
         Write-Host "Previous EXE saved: $backup"
     } else { Move-Item -LiteralPath $pending -Destination $destination }
-    Write-Host 'SUCCESS. Tracker 0.7.2 installed. Keep the existing Lua and HTML.'
+    Write-Host 'SUCCESS. Tracker 0.7.3 installed. Keep the existing Lua and HTML.'
     Remove-Item -LiteralPath $work -Recurse -Force
 } catch {
     Write-Host "BUILD FAILED: $_" -ForegroundColor Red

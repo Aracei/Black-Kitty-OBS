@@ -138,7 +138,12 @@ def camera_worker(args):
                 data['frame']=True
                 print('BKFRAME '+json.dumps(data,allow_nan=False),flush=True)
                 if first:
-                    print('Camera frames processed: '+mode, file=sys.stderr,flush=True);first=False
+                    try:
+                        fourcc=int(cap.get(cv2.CAP_PROP_FOURCC))
+                        codec=''.join(chr((fourcc >> (8*i)) & 255) for i in range(4))
+                    except Exception:
+                        codec='unknown'
+                    print(f'Camera frames processed: {mode}, {w}x{h}, codec={codec!r}', file=sys.stderr,flush=True);first=False
                 if args.preview:
                     display=cv2.flip(frame,1)
                     cv2.putText(display,'Face found' if data['face'] else 'No face',(12,26),cv2.FONT_HERSHEY_SIMPLEX,.7,(80,220,80) if data['face'] else (0,100,255),2)
@@ -154,11 +159,14 @@ def worker_command(args, mode):
     return cmd+['--worker',mode,'--camera',str(args.camera),'--fps',str(args.fps)]+(['--preview'] if args.preview else [])
 
 def run_candidate(args,mode):
-    # Remove old Lua's backend overrides in this process only. Explicit backend
-    # selection is more reliable and permits MSMF as a fallback.
+    # Isolate each backend's environment. Keep the known-good DirectShow
+    # configuration for MJPG; allow MSMF only for its own fallback.
     env=os.environ.copy()
     for key in ('OPENCV_VIDEOIO_PRIORITY_MSMF','OPENCV_VIDEOIO_PRIORITY_LIST','OPENCV_VIDEOIO_DEBUG'):
         env.pop(key,None)
+    if mode.startswith('dshow-'):
+        env['OPENCV_VIDEOIO_PRIORITY_MSMF']='0'
+        env['OPENCV_VIDEOIO_PRIORITY_LIST']='DSHOW'
     env['PYTHONUNBUFFERED']='1'
     flags=getattr(subprocess,'CREATE_NO_WINDOW',0)
     publish({'face':False,'status':'starting camera worker / '+mode})
@@ -209,10 +217,11 @@ def run_candidate(args,mode):
         thread.join(timeout=1)
 
 def camera_loop(args):
-    modes=['dshow-native','dshow-mjpg','msmf-native'] if sys.platform=='win32' else ['auto-native']
+    modes=['dshow-mjpg','dshow-native','msmf-native'] if sys.platform=='win32' else ['auto-native']
     errors=[]
     for mode in modes:
         if stop.is_set(): return
+        print('Trying camera mode: '+mode,flush=True)
         try: why=run_candidate(args,mode)
         except Exception as exc: why=str(exc)
         if stop.is_set(): return
@@ -297,7 +306,7 @@ if __name__=='__main__':
         # Keep the stream open until interpreter shutdown (native libraries may log late).
         output=log.open('a',encoding='utf-8',buffering=1)
         sys.stdout=sys.stderr=output
-        print(time.strftime('%Y-%m-%d %H:%M:%S')+' | Black Kitty 0.7.2',flush=True)
+        print(time.strftime('%Y-%m-%d %H:%M:%S')+' | Black Kitty 0.7.3',flush=True)
         main()
     else: main()
 
