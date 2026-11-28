@@ -1,4 +1,6 @@
--- Black Kitty OBS v0.7.1: native hotkeys + fixed local tracker process.
+-- Black Kitty OBS v0.7.1 DirectShow hotfix 2: correct error propagation and configurable EXE.
+-- OBS replaces global error() with a non-throwing logger. Use native assert instead.
+local function fail(message) assert(false, message) end
 local obs = obslua
 local control = 'Black Kitty Control v1'
 local moods = {
@@ -35,9 +37,11 @@ end
 local face_control = 'Black Kitty Face Control v1'
 local tracker_job, tracker_process, next_launch = nil, nil, 0
 local ffi, win
+local tracker_path = ""
+local launch_failed = false
 local native_ok, native_err = pcall(function()
   ffi = require('ffi')
-  if ffi.os ~= 'Windows' or not ffi.abi('64bit') then error('Windows x64 required') end
+  if ffi.os ~= 'Windows' or not ffi.abi('64bit') then fail('Windows x64 required') end
   ffi.cdef[[
     typedef struct {
       uint32_t cb; uint16_t *lpReserved, *lpDesktop, *lpTitle;
@@ -54,6 +58,9 @@ local native_ok, native_err = pcall(function()
     typedef struct {BK_JOB_BASIC BasicLimitInformation; BK_IO IoInfo; uintptr_t ProcessMemoryLimit,JobMemoryLimit,PeakProcessMemoryUsed,PeakJobMemoryUsed;} BK_JOB_EXT;
     int __stdcall MultiByteToWideChar(uint32_t,uint32_t,const char*,int,uint16_t*,int);
     uint32_t __stdcall GetLastError(void);
+    uint16_t* __stdcall GetEnvironmentStringsW(void);
+    int __stdcall FreeEnvironmentStringsW(uint16_t*);
+    int __stdcall CompareStringOrdinal(const uint16_t*,int,const uint16_t*,int,int);
     uint32_t __stdcall GetFileAttributesW(const uint16_t*);
     void* __stdcall CreateJobObjectW(void*,const uint16_t*);
     int __stdcall SetInformationJobObject(void*,int,void*,uint32_t);
@@ -69,37 +76,93 @@ end)
 local function tracker_log(level,msg) obs.script_log(level,'Black Kitty tracker: '..msg) end
 local function wide(s)
   local n=win.MultiByteToWideChar(65001,8,s,-1,nil,0)
-  if n==0 then error('Invalid UTF-8 path') end
+  if n==0 then fail('Invalid UTF-8 path') end
   local b=ffi.new('uint16_t[?]',n)
-  if win.MultiByteToWideChar(65001,8,s,-1,b,n)==0 then error('Path conversion failed') end
+  if win.MultiByteToWideChar(65001,8,s,-1,b,n)==0 then fail('Path conversion failed') end
   return b
+end
+-- Copy the inherited Unicode environment, replacing only the OpenCV settings.
+-- This does not change OBS or the Windows user/system environment.
+local function tracker_environment()
+  local overrides={
+    {'OPENCV_VIDEOIO_PRIORITY_MSMF','0'},
+    {'OPENCV_VIDEOIO_PRIORITY_LIST','DSHOW'},
+    {'OPENCV_VIDEOIO_DEBUG','1'}
+  }
+  local original=win.GetEnvironmentStringsW()
+  if original==nil then fail('GetEnvironmentStringsW failed') end
+  local ok,result=pcall(function()
+    local entries, keys={},{}
+    for i,pair in ipairs(overrides) do
+      keys[i]=wide(pair[1]..'=')
+      local text=pair[1]..'='..pair[2]
+      entries[#entries+1]={ptr=wide(text),len=#text}
+    end
+    local pos=0
+    while original[pos]~=0 do
+      local n=0
+      while original[pos+n]~=0 do n=n+1 end
+      local ptr=original+pos
+      local replace=false
+      for i,pair in ipairs(overrides) do
+        local k=#pair[1]+1
+        if n>=k and win.CompareStringOrdinal(ptr,k,keys[i],k,1)==2 then replace=true;break end
+      end
+      if not replace then entries[#entries+1]={ptr=ptr,len=n} end
+      pos=pos+n+1
+    end
+    table.sort(entries,function(a,b)
+      local c=win.CompareStringOrdinal(a.ptr,a.len,b.ptr,b.len,1)
+      if c==0 then fail('CompareStringOrdinal failed') end
+      return c==1
+    end)
+    local total=1
+    for _,entry in ipairs(entries) do total=total+entry.len+1 end
+    local block=ffi.new('uint16_t[?]',total)
+    local offset=0
+    for _,entry in ipairs(entries) do
+      ffi.copy(block+offset,entry.ptr,entry.len*2)
+      offset=offset+entry.len+1
+    end
+    return block -- zero-initialized separators + final NUL
+  end)
+  win.FreeEnvironmentStringsW(original)
+  if not ok then fail(result) end
+  return result
 end
 local function stop_tracker()
   if tracker_job~=nil then win.CloseHandle(tracker_job); tracker_job=nil end
   if tracker_process~=nil then win.CloseHandle(tracker_process); tracker_process=nil end
 end
 local function start_tracker()
-  if not native_ok then error('Native launcher unavailable: '..tostring(native_err)) end
-  local dir=script_path()
-  if not dir:match('[/\\]$') then dir=dir..'/' end
-  local path=dir..'Black_Kitty_Tracker.exe'
+  if not native_ok then fail('Native launcher unavailable: '..tostring(native_err)) end
+  local path=tracker_path
+  if path=='' then
+    local dir=script_path()
+    if not dir:match('[/\\]$') then dir=dir..'/' end
+    path=dir..'Black_Kitty_Tracker.exe'
+  end
+  path=path:gsub('/','\\')
+  local dir=path:match('^(.*[/\\])[^/\\]+$')
+  if not dir or path:lower():match('[^/\\]+$')~='black_kitty_tracker.exe' then fail('Select Black_Kitty_Tracker.exe in the script settings.') end
   local exe=wide(path); local cwd=wide(dir); local cmd=wide('"'..path..'"')
-  local attr=tonumber(win.GetFileAttributesW(exe)); if attr==4294967295 or math.floor(attr/16)%2==1 then error('EXE not found. Run Setup_Once.bat first.') end
+  local attr=tonumber(win.GetFileAttributesW(exe)); if attr==4294967295 or math.floor(attr/16)%2==1 then fail('EXE not found: '..path..'. Select the existing EXE in script settings.') end
+  local env=tracker_environment()
   local job=win.CreateJobObjectW(nil,nil)
-  if job==nil then error('CreateJobObject: '..tonumber(win.GetLastError())) end
+  if job==nil then fail('CreateJobObject: '..tonumber(win.GetLastError())) end
   local limits=ffi.new('BK_JOB_EXT[1]'); limits[0].BasicLimitInformation.LimitFlags=0x2000 -- kill on close
-  if win.SetInformationJobObject(job,9,limits,ffi.sizeof(limits))==0 then local e=tonumber(win.GetLastError());win.CloseHandle(job);error('SetInformationJobObject: '..e) end
+  if win.SetInformationJobObject(job,9,limits,ffi.sizeof(limits))==0 then local e=tonumber(win.GetLastError());win.CloseHandle(job);fail('SetInformationJobObject: '..e) end
   local si,pi=ffi.new('BK_STARTUP[1]'),ffi.new('BK_PROC[1]');si[0].cb=ffi.sizeof('BK_STARTUP')
   -- Suspended + no console. Assign to job before allowing execution.
-  if win.CreateProcessW(exe,cmd,nil,nil,0,0x08000004,nil,cwd,si,pi)==0 then local e=tonumber(win.GetLastError());win.CloseHandle(job);error('CreateProcess: '..e) end
+  if win.CreateProcessW(exe,cmd,nil,nil,0,0x08000404,env,cwd,si,pi)==0 then local e=tonumber(win.GetLastError());win.CloseHandle(job);fail('CreateProcess: '..e) end
   if win.AssignProcessToJobObject(job,pi[0].hProcess)==0 then
-    local e=tonumber(win.GetLastError());win.TerminateProcess(pi[0].hProcess,1);win.CloseHandle(pi[0].hThread);win.CloseHandle(pi[0].hProcess);win.CloseHandle(job);error('AssignProcessToJobObject: '..e)
+    local e=tonumber(win.GetLastError());win.TerminateProcess(pi[0].hProcess,1);win.CloseHandle(pi[0].hThread);win.CloseHandle(pi[0].hProcess);win.CloseHandle(job);fail('AssignProcessToJobObject: '..e)
   end
   if tonumber(win.ResumeThread(pi[0].hThread))==4294967295 then
-    local e=tonumber(win.GetLastError());win.CloseHandle(pi[0].hThread);win.CloseHandle(job);win.CloseHandle(pi[0].hProcess);error('ResumeThread: '..e)
+    local e=tonumber(win.GetLastError());win.CloseHandle(pi[0].hThread);win.CloseHandle(job);win.CloseHandle(pi[0].hProcess);fail('ResumeThread: '..e)
   end
   win.CloseHandle(pi[0].hThread);tracker_job,tracker_process=job,pi[0].hProcess
-  tracker_log(obs.LOG_INFO,'started (owned by OBS).')
+  tracker_log(obs.LOG_INFO,'started (owned by OBS, DirectShow), PID '..tostring(tonumber(pi[0].dwProcessId) or '?')..': '..path)
 end
 local function face_requested()
   local source=obs.obs_get_source_by_name(face_control)
@@ -116,22 +179,34 @@ end
 local function tracker_tick()
   if not face_requested() then
     if tracker_job~=nil then stop_tracker();tracker_log(obs.LOG_INFO,'stopped (camera off / lease expired).') end
-    next_launch=0;return
+    next_launch=0;launch_failed=false;return
   end
   if tracker_process~=nil then
     if tonumber(win.WaitForSingleObject(tracker_process,0))==258 then return end
-    stop_tracker();next_launch=os.time()+15;tracker_log(obs.LOG_WARNING,'exited; see tracker.log. Retry in 15 sec.');return
+    stop_tracker();next_launch=os.time()+3;tracker_log(obs.LOG_WARNING,'exited; retrying. See tracker.log.');return
   end
-  if os.time()<next_launch then return end
+  if launch_failed or os.time()<next_launch then return end
   next_launch=os.time()+15
   local ok,err=pcall(start_tracker)
-  if not ok then tracker_log(obs.LOG_WARNING,tostring(err)) end
+  if not ok then launch_failed=true;tracker_log(obs.LOG_WARNING,tostring(err)) end
 end
 
 function script_description()
-  return 'Black Kitty 0.7.1 — глобальные горячие клавиши и автоматический запуск трекера. Сначала создайте служебный канал в HTML. Настройки → Горячие клавиши → Black Kitty. Num Lock включён.'
+  return 'Black Kitty 0.7.1 DirectShow fix 2 — глобальные горячие клавиши и автоматический запуск трекера. Сначала создайте служебный канал в HTML. Настройки → Горячие клавиши → Black Kitty. Num Lock включён.'
+end
+function script_properties()
+  local props=obs.obs_properties_create()
+  obs.obs_properties_add_path(props,'tracker_exe','Путь к Black_Kitty_Tracker.exe',obs.OBS_PATH_FILE,'EXE (*.exe)',script_path())
+  return props
+end
+function script_update(settings)
+  local path=obs.obs_data_get_string(settings,'tracker_exe') or ''
+  if path~=tracker_path then
+    stop_tracker();tracker_path=path;launch_failed=false;next_launch=0
+  end
 end
 function script_load(settings)
+  script_update(settings)
   obs.timer_add(tracker_tick,500)
   for _, entry in ipairs(moods) do
     local mood, name, num = entry[1], entry[2], entry[3]
