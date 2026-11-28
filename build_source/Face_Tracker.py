@@ -13,6 +13,8 @@ from pathlib import Path
 HOST, PORT = '127.0.0.1', 8765
 ROOT = Path(__file__).resolve().parent
 MODEL = ROOT / 'face_landmarker.task'
+FROZEN = getattr(sys, 'frozen', False)
+LOG_DIR = Path(sys.executable).resolve().parent if FROZEN else ROOT
 MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
 FIELDS = ('roll', 'yaw', 'pitch', 'blinkL', 'blinkR', 'gazeX', 'gazeY')
 lock = threading.Lock()
@@ -63,6 +65,7 @@ def measure(result, width, height):
 
 def download_model():
     if MODEL.exists() and MODEL.stat().st_size>1000000 and zipfile.is_zipfile(MODEL): return
+    if FROZEN: raise RuntimeError('Bundled model missing or corrupt. Rebuild using Setup_Once.bat.')
     temp=MODEL.with_suffix('.download')
     print('Downloading official MediaPipe face model (first launch)...', flush=True)
     try:
@@ -155,13 +158,38 @@ async def main_async(args):
             stop.set(); thread.join(timeout=3)
         if errors: raise RuntimeError(errors[0])
 
+def self_test():
+    import cv2
+    import mediapipe as mp
+    import numpy as np
+    from websockets.asyncio.server import serve
+    download_model()
+    options=mp.tasks.vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL)),running_mode=mp.tasks.vision.RunningMode.VIDEO,num_faces=1,output_face_blendshapes=True)
+    with mp.tasks.vision.FaceLandmarker.create_from_options(options) as tracker:
+        frame=np.zeros((480,640,3),dtype=np.uint8)
+        tracker.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB,data=frame),0)
+    print('SELF-TEST OK: model loaded, blank frame processed, camera not used.',flush=True)
+
 def main():
     parser=argparse.ArgumentParser(description='Black Kitty local webcam face tracker')
     parser.add_argument('--camera',type=int,default=0);parser.add_argument('--fps',type=int,choices=range(5,31),default=20,metavar='5..30');parser.add_argument('--preview',action='store_true');parser.add_argument('--demo',action='store_true')
+    parser.add_argument('--self-test',action='store_true')
     args=parser.parse_args()
-    try: asyncio.run(main_async(args))
+    try:
+        if args.self_test: self_test()
+        else: asyncio.run(main_async(args))
     except KeyboardInterrupt: pass
     except Exception as exc: print(f'TRACKER ERROR: {exc}',file=sys.stderr);sys.exit(1)
     finally: stop.set()
 
-if __name__=='__main__': main()
+if __name__=='__main__':
+    if FROZEN:
+        # No camera frames or face data written to disk, only startup/errors.
+        log=LOG_DIR / 'tracker.log'
+        if log.exists() and log.stat().st_size>1024*1024: log.unlink()
+        with log.open('a',encoding='utf-8',buffering=1) as output:
+            sys.stdout=sys.stderr=output
+            print(time.strftime('%Y-%m-%d %H:%M:%S')+' | Black Kitty 0.7.1',flush=True)
+            main()
+    else: main()
+
