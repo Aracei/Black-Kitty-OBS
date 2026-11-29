@@ -1,0 +1,13 @@
+# Black Kitty OBS 0.9.4 · Windows
+
+1. Распакуйте ZIP в постоянную папку. Добавьте в OBS браузерный источник, установите флажок «Локальный файл» и выберите **Black_Kitty_OBS_0.9.4.html**.
+2. В OBS откройте **Инструменты → Скрипты** и добавьте **Black_Kitty_Hotkeys.lua**. При обновлении замените путь к старому Lua на новый, чтобы сохранить одно назначение горячих клавиш.
+3. Включите сервер OBS WebSocket в меню «Инструменты». В окне взаимодействия с котом откройте «Подключение», введите параметры своего OBS и нажмите «Создать служебный канал».
+4. Для захвата откройте вкладку «Лицо» и выберите «Локальный трекер». Выберите камеру. Смотрите прямо, держите глаза открытыми, рот закрытым и нажмите «Калибровать».
+5. Если камера не выдаёт кадры, временно деактивируйте другие источники этой камеры, затем попробуйте DirectShow MJPG. Чтобы освободить камеру, переключите источник лица на «Выключен».
+
+Предпросмотр выключен при запуске. Он доступен во вкладке «Лицо» при открытом меню. Когда меню скрыто, кот продолжает получать данные мимики. Для работы без камеры оставьте источник лица выключенным. Для Stream Deck см. STREAM_DECK.md.
+
+## English
+
+Extract the ZIP to a permanent folder. Add **Black_Kitty_OBS_0.9.4.html** as an OBS Browser Source with Local file checked. Add **Black_Kitty_Hotkeys.lua** in Tools → Scripts. Enable OBS WebSocket with authentication, connect the avatar and create the control channel in its Connection tab. Select the local tracker in the Face tab to start it, then select your camera and calibrate with your face at rest. For voice-only use, keep Face capture off. See STREAM_DECK.md for the optional plugin.
