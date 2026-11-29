@@ -1,0 +1,218 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.aracei.blackkitty",
+  "Name": "Black Kitty OBS",
+  "Category": "Black Kitty OBS",
+  "CategoryIcon": "icons/category",
+  "Version": "0.9.1.0",
+  "Author": "Aracei",
+  "Description": "Control Black Kitty OBS moods directly, with live feedback.",
+  "URL": "https://github.com/Aracei/Black-Kitty-OBS",
+  "Icon": "icons/plugin",
+  "CodePath": "plugin.js",
+  "PropertyInspectorPath": "settings.html",
+  "SDKVersion": 2,
+  "Nodejs": {
+    "Version": "24"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "Actions": [
+    {
+      "Name": "Обычное",
+      "UUID": "com.aracei.blackkitty.normal",
+      "Icon": "icons/normal-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/normal-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/normal-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Обычное"
+    },
+    {
+      "Name": "Восторг",
+      "UUID": "com.aracei.blackkitty.delight",
+      "Icon": "icons/delight-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/delight-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/delight-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Восторг"
+    },
+    {
+      "Name": "Лёгкая паника",
+      "UUID": "com.aracei.blackkitty.panic",
+      "Icon": "icons/panic-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/panic-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/panic-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Лёгкая паника"
+    },
+    {
+      "Name": "Злость",
+      "UUID": "com.aracei.blackkitty.angry",
+      "Icon": "icons/angry-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/angry-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/angry-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Злость"
+    },
+    {
+      "Name": "Плач",
+      "UUID": "com.aracei.blackkitty.crying",
+      "Icon": "icons/crying-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/crying-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/crying-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Плач"
+    },
+    {
+      "Name": "Презрение",
+      "UUID": "com.aracei.blackkitty.contempt",
+      "Icon": "icons/contempt-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/contempt-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/contempt-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Презрение"
+    },
+    {
+      "Name": "Фрустрация",
+      "UUID": "com.aracei.blackkitty.frustration",
+      "Icon": "icons/frustration-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/frustration-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/frustration-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Фрустрация"
+    },
+    {
+      "Name": "Удивление",
+      "UUID": "com.aracei.blackkitty.surprise",
+      "Icon": "icons/surprise-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/surprise-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/surprise-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Удивление"
+    },
+    {
+      "Name": "Перерыв",
+      "UUID": "com.aracei.blackkitty.break",
+      "Icon": "icons/break-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "icons/break-idle",
+          "ShowTitle": false
+        },
+        {
+          "Image": "icons/break-active",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "Black Kitty: Перерыв"
+    }
+  ]
+}
