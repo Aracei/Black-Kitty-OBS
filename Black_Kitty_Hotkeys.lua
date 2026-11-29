@@ -111,7 +111,7 @@ local function manage_tracker()
   end
 end
 
-local function emit(mood)
+local function update_control(field, value)
   local source = obs.obs_get_source_by_name(control)
   if source == nil then
     obs.script_log(obs.LOG_WARNING, 'Black Kitty: create the control channel in the HTML settings first.')
@@ -123,22 +123,48 @@ local function emit(mood)
     obs.script_log(obs.LOG_WARNING, 'Black Kitty: control source is not a text source.')
     return
   end
-  counter = counter + 1
   local data = obs.obs_data_create()
-  obs.obs_data_set_string(data, 'text', 'BK1|' .. mood .. '|' .. session .. '-' .. tostring(counter))
+  if field == 'text' then
+    obs.obs_data_set_string(data, field, value)
+  else
+    obs.obs_data_set_int(data, field, value)
+  end
   obs.obs_source_update(source, data)
   obs.obs_data_release(data)
   obs.obs_source_release(source)
 end
+local function emit(mood)
+  counter = counter + 1
+  update_control('text', 'BK1|' .. mood .. '|' .. session .. '-' .. tostring(counter))
+end
+
+local squint_held = false
+local function refresh_squint()
+  if squint_held then update_control('bk_squint_until', os.time() + 3) end
+end
+local function set_squint(pressed)
+  if squint_held == pressed then return end
+  squint_held = pressed
+  if pressed then
+    refresh_squint()
+    obs.timer_add(refresh_squint, 750)
+  else
+    obs.timer_remove(refresh_squint)
+    update_control('bk_squint_until', 0)
+  end
+end
+
 function script_description()
-  return 'Black Kitty 0.6.1 — глобальные горячие клавиши эмоций. Сначала создайте служебный канал в HTML. Настройки → Горячие клавиши → Black Kitty. Num Lock включён.'
+  return 'Black Kitty — глобальные горячие клавиши эмоций и прищур на удержание NumPad 0. Сначала создайте служебный канал в HTML. Настройки → Горячие клавиши → Black Kitty. Num Lock включён.'
 end
 function script_load(settings)
   obs.timer_add(manage_tracker, 400)
-  for _, entry in ipairs(moods) do
+  local bindings = {{'squint', 'Прищур (удерживать)', 0}}
+  for _, mood in ipairs(moods) do bindings[#bindings + 1] = mood end
+  for _, entry in ipairs(bindings) do
     local mood, name, num = entry[1], entry[2], entry[3]
     local key = 'black_kitty_' .. mood
-    local callback = function(pressed) if pressed then emit(mood) end end
+    local callback = mood == "squint" and set_squint or function(pressed) if pressed then emit(mood) end end
     callbacks[mood] = callback
     local id = obs.obs_hotkey_register_frontend(key, 'Black Kitty: ' .. name, callback)
     ids[mood] = id
@@ -164,6 +190,7 @@ function script_save(settings)
   end
 end
 function script_unload()
+  set_squint(false)
   obs.timer_remove(manage_tracker)
   stop_tracker()
   for _, id in pairs(ids) do obs.obs_hotkey_unregister(id) end
