@@ -103,7 +103,7 @@ def measure(result, width, height):
 
 def download_model():
     if MODEL.exists() and MODEL.stat().st_size>1000000 and zipfile.is_zipfile(MODEL): return
-    if FROZEN: raise RuntimeError('Bundled model missing or corrupt. Rebuild using Setup_Once.bat.')
+    if FROZEN: raise RuntimeError('Bundled model missing or corrupt. Extract the complete release ZIP again.')
     temp=MODEL.with_suffix('.download')
     print('Downloading official MediaPipe face model (first launch)...', flush=True)
     try:
@@ -165,7 +165,7 @@ def camera_worker(args):
         # Do not force resolution/FPS in native mode. Some cameras negotiate
         # a broken format when the old tracker requests all three properties.
         emit('initializing face model / '+mode)
-        options=mp.tasks.vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL)),running_mode=mp.tasks.vision.RunningMode.VIDEO,num_faces=1,output_face_blendshapes=True,min_face_detection_confidence=.5,min_face_presence_confidence=.5,min_tracking_confidence=.5)
+        options=mp.tasks.vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_buffer=MODEL.read_bytes()),running_mode=mp.tasks.vision.RunningMode.VIDEO,num_faces=1,output_face_blendshapes=True,min_face_detection_confidence=.5,min_face_presence_confidence=.5,min_tracking_confidence=.5)
         last_ts=-1; failures=0; invalid=0; first=True
         next_preview = 0
         frames = 0
@@ -440,7 +440,7 @@ def self_test():
     import numpy as np
     from websockets.asyncio.server import serve
     download_model()
-    options=mp.tasks.vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL)),running_mode=mp.tasks.vision.RunningMode.VIDEO,num_faces=1,output_face_blendshapes=True)
+    options=mp.tasks.vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_buffer=MODEL.read_bytes()),running_mode=mp.tasks.vision.RunningMode.VIDEO,num_faces=1,output_face_blendshapes=True)
     with mp.tasks.vision.FaceLandmarker.create_from_options(options) as tracker:
         frame=np.zeros((480,640,3),dtype=np.uint8)
         tracker.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB,data=frame),0)
@@ -476,7 +476,7 @@ if __name__=='__main__':
         # Keep the stream open until interpreter shutdown (native libraries may log late).
         output=log.open('a',encoding='utf-8',buffering=1)
         sys.stdout=sys.stderr=output
-        print(time.strftime('%Y-%m-%d %H:%M:%S')+' | Black Kitty 0.7.4',flush=True)
+        print(time.strftime('%Y-%m-%d %H:%M:%S')+' | Black Kitty 0.9.4',flush=True)
         main()
     else: main()
 

@@ -62,7 +62,7 @@ const hotkeyMap=Object.fromEntries(Object.entries(MOODS).map(([m,a])=>[a.key,m])
 // Stream Deck via OBS WebSocket CustomEvent; no server or synthetic key presses.
 const deckInstance='bk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const deckScope='com.aracei.blackkitty.v1';
-function deckReply(nonce){request('BroadcastCustomEvent',{eventData:{scope:deckScope,type:'status',instance:deckInstance,nonce,version:'0.9.4',selected:mood,active:activeSpriteMood()}});}
+function deckReply(nonce){request('BroadcastCustomEvent',{eventData:{scope:deckScope,type:'status',instance:deckInstance,nonce,version:'0.9.4',protocol:1,selected:mood,active:activeSpriteMood()}});}
 function deckEvent(e){if(e.scope!==deckScope||typeof e.nonce!=='string'||e.nonce.length>100)return;
  if(e.type==='query'){deckReply(e.nonce);return;}
  if(e.type==='mood'&&e.instance===deckInstance&&Object.prototype.hasOwnProperty.call(MOODS,e.mood)){setMood(e.mood);deckReply(e.nonce);}}
