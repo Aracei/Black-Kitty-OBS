@@ -3,6 +3,8 @@ import argparse
 import asyncio
 import base64
 import hashlib
+import hmac
+from http import HTTPStatus
 import json
 import math
 import os
@@ -97,7 +99,9 @@ def measure(result, width, height):
     gy=(s('eyeLookDownLeft')+s('eyeLookDownRight')-s('eyeLookUpLeft')-s('eyeLookUpRight'))/2
     out={'face': True, 'status': 'tracking', 'roll': clamp(math.degrees(math.atan2(dy,dx)),-90,90),
          'yaw': clamp((nx*ux+ny*uy)/distance,-1,1), 'pitch': clamp((-nx*uy+ny*ux)/distance,-1,2),
-         'blinkL': s('eyeBlinkRight'), 'blinkR': s('eyeBlinkLeft'), 'gazeX': clamp(gx,-1,1), 'gazeY': clamp(gy,-1,1), 'jaw': s('jawOpen'), 'squintL': s('eyeSquintRight'), 'squintR': s('eyeSquintLeft')}
+         'blinkL': s('eyeBlinkRight'), 'blinkR': s('eyeBlinkLeft'), 'gazeX': clamp(gx,-1,1), 'gazeY': clamp(gy,-1,1), 'jaw': s('jawOpen'), 'squintL': s('eyeSquintRight'), 'squintR': s('eyeSquintLeft'),
+         'wideL': s('eyeWideRight'), 'wideR': s('eyeWideLeft'), 'brow': s('browInnerUp'),
+         'smile': (s('mouthSmileLeft')+s('mouthSmileRight'))/2}
     if not all(math.isfinite(out[k]) for k in FIELDS): return {'face': False,'status':'invalid frame'}
     return out
 
@@ -416,8 +420,14 @@ async def stream(ws):
 
 async def main_async(args):
     from websockets.asyncio.server import serve
-    # OBS may use file:// or its http://absolute custom local-file origin.
-    async with serve(stream,HOST,PORT,origins=[None,'null','file://','http://absolute','https://absolute','http://127.0.0.1:8000','http://localhost:8000'],max_size=1024,compression=None,close_timeout=1):
+    def authorize(connection, request):
+        path = request.path
+        if args.token and not hmac.compare_digest(path.encode('utf-8'), ('/' + args.token).encode('ascii')):
+            return connection.respond(HTTPStatus.FORBIDDEN, 'Unauthorized Black Kitty session')
+        return None
+
+    # The packaged process accepts only loopback clients with the current OBS session token.
+    async with serve(stream,HOST,PORT,origins=[None,'null','file://','http://absolute','https://absolute'],process_request=authorize,max_size=1024,compression=None,close_timeout=1):
         print(f'Black Kitty Face Tracker: ws://{HOST}:{PORT} (local only)',flush=True)
         errors=[]
         def worker():
@@ -452,8 +462,11 @@ def main():
     parser.add_argument('--managed',action='store_true',help=argparse.SUPPRESS)
     parser.add_argument('--device',default='',help=argparse.SUPPRESS)
     parser.add_argument('--self-test',action='store_true')
+    parser.add_argument('--token', default='', help=argparse.SUPPRESS)
     parser.add_argument('--worker',choices=['dshow-native','dshow-mjpg','msmf-native','auto-native'],help=argparse.SUPPRESS)
     args=parser.parse_args()
+    if not args.worker and not args.self_test and FROZEN and (len(args.token)!=64 or any(c not in '0123456789abcdef' for c in args.token)):
+        parser.error('Launch the bundled tracker through Black Kitty in OBS.')
     try:
         if args.worker: camera_worker(args)
         elif args.self_test: self_test()
@@ -476,7 +489,7 @@ if __name__=='__main__':
         # Keep the stream open until interpreter shutdown (native libraries may log late).
         output=log.open('a',encoding='utf-8',buffering=1)
         sys.stdout=sys.stderr=output
-        print(time.strftime('%Y-%m-%d %H:%M:%S')+' | Black Kitty 0.9.4',flush=True)
+        print(time.strftime('%Y-%m-%d %H:%M:%S')+' | Black Kitty 0.9.5',flush=True)
         main()
     else: main()
 

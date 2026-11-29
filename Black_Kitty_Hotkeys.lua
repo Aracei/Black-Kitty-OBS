@@ -13,7 +13,7 @@ local callbacks = {}
 local counter = 0
 local session = tostring(os.time()) .. '-' .. tostring({}):gsub('[^%w]', '')
 -- Windows job object owns both the tracker and its camera workers.
-local tracker, tracker_process
+local tracker, tracker_process, tracker_token
 local retry_at = 0
 local ok, ffi = pcall(require, 'ffi')
 if ok and ffi.os == 'Windows' then
@@ -44,17 +44,24 @@ if ok and ffi.os == 'Windows' then
 end
 
 local function stop_tracker()
+  tracker_token = nil
   if tracker then ffi.C.CloseHandle(tracker); tracker = nil end
   if tracker_process then ffi.C.CloseHandle(tracker_process); tracker_process = nil end
 end
 
-local function start_tracker()
+local function start_tracker(token)
   if not ok or ffi.os ~= 'Windows' then return false end
   local exe = script_path() .. 'face-tracker/Black_Kitty_Tracker.exe'
-  local size = ffi.C.MultiByteToWideChar(65001, 0, exe, -1, nil, 0)
-  if size == 0 then return false end
-  local wide = ffi.new('wchar_t[?]', size)
-  if ffi.C.MultiByteToWideChar(65001, 0, exe, -1, wide, size) == 0 then return false end
+  local function wide(text)
+    local size = ffi.C.MultiByteToWideChar(65001, 0, text, -1, nil, 0)
+    if size == 0 then return nil end
+    local out = ffi.new('wchar_t[?]', size)
+    if ffi.C.MultiByteToWideChar(65001, 0, text, -1, out, size) == 0 then return nil end
+    return out
+  end
+  local exe_w = wide(exe)
+  local command = wide('"' .. exe .. '" --token ' .. token)
+  if not exe_w or not command then return false end
 
   tracker = ffi.C.CreateJobObjectW(nil, nil)
   if tracker == nil then tracker = nil; return false end
@@ -66,7 +73,7 @@ local function start_tracker()
   local info, proc = ffi.new('BKStartup'), ffi.new('BKProcess')
   info.cb = ffi.sizeof(info)
   -- CREATE_NO_WINDOW | CREATE_SUSPENDED: no child can escape before assignment.
-  if ffi.C.CreateProcessW(wide, nil, nil, nil, 0, 0x08000004, nil, nil, info, proc) == 0 then
+  if ffi.C.CreateProcessW(exe_w, command, nil, nil, 0, 0x08000004, nil, nil, info, proc) == 0 then
     stop_tracker(); return false
   end
   tracker_process = proc.process
@@ -76,27 +83,29 @@ local function start_tracker()
   if not started then
     ffi.C.TerminateProcess(proc.process, 1); stop_tracker()
   end
+  if started then tracker_token = token end
   return started
 end
 
 local function manage_tracker()
   local source = obs.obs_get_source_by_name(control)
-  local until_time = 0
+  local until_time, token = 0, ""
   if source then
     local kind = obs.obs_source_get_id(source)
     if kind and (kind:match('^text_gdiplus') or kind:match('^text_ft2_source')) then
       local data = obs.obs_source_get_settings(source)
       until_time = obs.obs_data_get_int(data, 'bk_face_lease')
+      token = obs.obs_data_get_string(data, 'bk_face_token')
       obs.obs_data_release(data)
     end
     obs.obs_source_release(source)
   end
   local now = os.time()
-  if until_time <= now or until_time > now + 8 then stop_tracker(); return end
-  if tracker_process and ffi.C.WaitForSingleObject(tracker_process, 0) ~= 258 then stop_tracker() end
+  if until_time <= now or until_time > now + 8 or #token ~= 64 or token:find("[^0-9a-f]") then stop_tracker(); return end
+  if tracker_process and (tracker_token ~= token or ffi.C.WaitForSingleObject(tracker_process, 0) ~= 258) then stop_tracker() end
   if not tracker and retry_at <= now then
     retry_at = now + 4
-    if not start_tracker() then
+    if not start_tracker(token) then
       obs.script_log(obs.LOG_WARNING, 'Black Kitty: could not start bundled face tracker.')
     end
   end

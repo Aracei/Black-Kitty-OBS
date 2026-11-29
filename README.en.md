@@ -10,6 +10,8 @@
 [Download](docs/download/Black_Kitty_OBS_0.9.0.zip) · [Russian README](README.md) · [Telegram](https://t.me/cat_headphone)
 </div>
 
+> The 0.9.5 development branch adds [local face tracking](SETUP_0.9.5.md). The 0.9.0 release remains the stable build.
+
 ![Emotion gallery](docs/media/emotions.jpg)
 
 A lightweight, voice-reactive character with eight speaking expressions, sleep and break modes, independent gaze and eyelids, procedural motion, deformable geometry and configurable speech articulation. It uses OBS WebSocket for microphone levels and an OBS Lua script for global hotkeys. No separate tracker, executable, Python installation or subscription is needed for the current version. The UI is currently Russian.
